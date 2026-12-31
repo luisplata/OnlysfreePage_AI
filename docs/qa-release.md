@@ -49,6 +49,7 @@ Antes de subir nada, serví el export con nginx en Docker: ver [Preview local co
 |---|---|---|
 | Step `Typecheck` rojo | Error de tipos que `next build` habría ignorado (`ignoreBuildErrors: true`) | Corregir el tipo y relanzar |
 | Step `Tests` rojo | Un test de vitest falla | Arreglar el test; el artefacto no se publica |
+| Step `E2E (post-deploy)` rojo | Playwright falló contra el QA recién desplegado (rewrites de Apache, API/CORS o una ruta rota) | Reproducir con `cd e2e && E2E_BASE_URL=https://ai.onlysfree.com npm test`; revisar trace/screenshot en el artifact `e2e-report`. Si el step de buildId avisó cache stale, el E2E pudo haber corrido contra el build anterior |
 | Step `Build con URLs de QA` rojo por fuentes | `next/font/google` no pudo descargar en CI | Re-lanzar el run |
 | `::error::El export contiene admin.onlysfree.com` | El bundle quedó con la URL de producción | Definir `QA_API_URL`/`QA_WEB_URL` en Settings → Variables, o quitar el host de producción del contenido cliente-visible |
 | `find` del guard sin salida | El export quedó vacío o sin `_next/` | Revisar el log del build; el run no publica |

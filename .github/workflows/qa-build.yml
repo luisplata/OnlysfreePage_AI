@@ -202,3 +202,35 @@ jobs:
           done
           echo "::warning::El deploy es correcto, pero https://ai.onlysfree.com/ sigue sirviendo ${LIVE:-nada} (cache del server sin purgar). Visitantes ven el build anterior hasta que expire."
           exit 0
+
+      # E2E post-deploy contra el QA real: valida lo que ve el visitante
+      # (rewrites de Apache/.htaccess, TLS, API y CORS reales), no solo el export.
+      # Va despues de "Verificar version en vivo" para pegarle a la URL limpia.
+      # La suite es solo lectura y corre secuencial (workers: 1) porque la API
+      # limita a 60 requests/min por IP.
+      - name: Instalar dependencias E2E
+        working-directory: e2e
+        run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (post-deploy)
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: ${{ vars.QA_WEB_URL || 'https://ai.onlysfree.com' }}
+        run: npx playwright test
+
+      # Con el job en rojo no queda nada en el log: trace y screenshot van al
+      # artifact para poder abrir el fallo sin re-ejecutar el workflow.
+      - name: Subir reporte E2E
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore

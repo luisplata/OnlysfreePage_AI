@@ -60,6 +60,7 @@ Copiar la estructura de `qa-build.yml` cambiando:
 | Backup | tar.gz en `~/pdn_backup/` **y** ZIP como artefacto con retención 90 días |
 | Sync | **primera pasada sin `--delete`**; ver abajo |
 | Smoke | `/`, `/products/detail?id=<id real>`, `/deals/daily`, `/search/query`, `/streamings`, 404 real |
+| E2E | pre-deploy: export de producción servido en `localhost:8081` con el nginx del preview; solo lectura y secuencial por el límite de 60 req/min de la API |
 | buildId | igual que QA: cache-buster obligatorio, URL limpia como warning |
 
 ### 3. Primer deploy — aditivo, no destructivo
@@ -95,6 +96,13 @@ curl -s -o /dev/null -w '%{http_code}\n' https://onlysfree.com/no-existe   # 404
 
 Revisar en el navegador: home, detalle, search, streamings, y que no haya requests a
 `test.onlysfree.com`.
+
+Smoke de navegador contra producción (opcional, manual; no corre en el workflow para no
+duplicar el cupo de la API):
+
+```bash
+cd e2e && E2E_BASE_URL=https://onlysfree.com npm test
+```
 
 ### 5. Rollback
 

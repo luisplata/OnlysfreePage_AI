@@ -81,6 +81,53 @@ jobs:
             exit 1
           fi
 
+      # E2E pre-deploy contra el export de produccion servido en local con el
+      # mismo nginx del preview: valida el artefacto exacto que se va a subir,
+      # sin tocar el server de produccion. La suite es solo lectura (GETs) y
+      # corre secuencial (workers: 1) por el limite de 60 req/min de la API.
+      - name: Servir export para E2E
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name pdn-e2e -p 8081:80 \
+            -v "$PWD/out:/usr/share/nginx/html:ro" \
+            -v "$PWD/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            nginx:1.27-alpine
+          for i in $(seq 1 20); do
+            if curl -sf http://localhost:8081/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs pdn-e2e
+          exit 1
+
+      - name: Instalar dependencias E2E
+        working-directory: e2e
+        run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://localhost:8081
+        run: npx playwright test
+
+      - name: Subir reporte E2E
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Detener servidor E2E
+        if: always()
+        run: docker rm -f pdn-e2e || true
+
       - name: Empaquetar ZIP (respaldo del build)
         run: |
           set -euo pipefail

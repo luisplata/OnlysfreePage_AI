@@ -1,0 +1,16 @@
+{
+  "name": "onlysfree-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pruebas E2E del front OnlysfreePage_AI con Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
