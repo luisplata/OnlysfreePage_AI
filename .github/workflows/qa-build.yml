@@ -212,6 +212,11 @@ jobs:
         working-directory: e2e
         run: npm ci
 
+      # e2e tiene su propio tsconfig y queda fuera del typecheck de la raiz.
+      - name: Typecheck E2E
+        working-directory: e2e
+        run: npm run typecheck
+
       - name: Instalar Chromium para Playwright
         working-directory: e2e
         run: npx playwright install --with-deps chromium
